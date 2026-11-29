@@ -8,61 +8,52 @@ library(dplyr)
 #############
 ##Load Data##
 #############
-#Langtidsblodsukker 
+#Langtidsblodsukker
 library(haven)
-adapt_ano_cgm <- read_sas("C:/LAURA/DiaMonT-Project/DiaMonT/RawDataSecret/adapt_ano_cgm.sas7bdat", 
-                          NULL)
+adapt_ano_cgm <- read_sas("Z:/diamont_completed/adapt_ano_cgm.sas7bdat")
 View(adapt_ano_cgm)
 
 library(haven)
-adapt_ano_cgm_f <- read_sas("C:/LAURA/DiaMonT-Project/DiaMonT/RawDataSecret/adapt_ano_cgm_f.sas7bdat", 
-                            NULL)
+adapt_ano_cgm_f <- read_sas("Z:/diamont_completed/adapt_ano_cgm_f.sas7bdat")
 View(adapt_ano_cgm_f)
 
 
 #Blodprøver for Aalborg
 library(haven)
-adapt_ano_labka_a <- read_sas("C:/LAURA/DiaMonT-Project/DiaMonT/RawDataSecret/adapt_ano_labka_a.sas7bdat", 
-                              NULL)
+adapt_ano_labka_a <- read_sas("Z:/diamont_completed/adapt_ano_labka_a.sas7bdat")
 View(adapt_ano_labka_a)
 
 
 #Spørgeskema fra Falster (Efter langtidsblodsukker)
 library(haven)
-adapt_ano_redcap_spg_afs_f <- read_sas("C:/LAURA/DiaMonT-Project/DiaMonT/RawDataSecret/adapt_ano_redcap_spg_afs_f.sas7bdat", 
-                                       NULL)
+adapt_ano_redcap_spg_afs_f <- read_sas("Z:/diamont_completed/adapt_ano_redcap_spg_afs_f.sas7bdat")
 View(adapt_ano_redcap_spg_afs_f)
 
 #Spørgeskema fra Falster (Før langtidsblodsukker)
 library(haven)
-adapt_ano_redcap_spg_ink_f <- read_sas("C:/LAURA/DiaMonT-Project/DiaMonT/RawDataSecret/adapt_ano_redcap_spg_ink_f.sas7bdat", 
-                                       NULL)
+adapt_ano_redcap_spg_ink_f <- read_sas("Z:/diamont_completed/adapt_ano_redcap_spg_ink_f.sas7bdat")
 View(adapt_ano_redcap_spg_ink_f)
 
 
 #Sprøgeskema fra Aalborg
 library(haven)
-adapt_ano_redcap_spg_afs <- read_sas("C:/LAURA/DiaMonT-Project/DiaMonT/RawDataSecret/adapt_ano_redcap_spg_afs.sas7bdat", 
-                                     NULL)
+adapt_ano_redcap_spg_afs <- read_sas("Z:/diamont_completed/adapt_ano_redcap_spg_afs.sas7bdat")
 View(adapt_ano_redcap_spg_afs)
 
 library(haven)
-adapt_ano_redcap_spg_ink <- read_sas("C:/LAURA/DiaMonT-Project/DiaMonT/RawDataSecret/adapt_ano_redcap_spg_ink.sas7bdat", 
-                                     NULL)
+adapt_ano_redcap_spg_ink <- read_sas("Z:/diamont_completed/adapt_ano_redcap_spg_ink.sas7bdat")
 View(adapt_ano_redcap_spg_ink)
 
 
 #Stamdata Aalborg: Alder, gruppe, køn mm
 library(haven)
-adapt_ano_redcap_stamdata <- read_sas("C:/LAURA/DiaMonT-Project/DiaMonT/RawDataSecret/adapt_ano_redcap_stamdata.sas7bdat", 
-                                      NULL)
+adapt_ano_redcap_stamdata <- read_sas("Z:/diamont_completed/adapt_ano_redcap_stamdata.sas7bdat")
 View(adapt_ano_redcap_stamdata)
 
 
 #Stamdata Falster: Alder, gruppe, køn mm
 library(haven)
-adapt_ano_redcap_stamdata_f <- read_sas("C:/LAURA/DiaMonT-Project/DiaMonT/RawDataSecret/adapt_ano_redcap_stamdata_f.sas7bdat", 
-                              NULL)
+adapt_ano_redcap_stamdata_f <- read_sas("Z:/diamont_completed/adapt_ano_redcap_stamdata_f.sas7bdat")
 View(adapt_ano_redcap_stamdata_f)
 
 
@@ -86,7 +77,7 @@ View(adapt_ano_redcap_spg_ink_f)
 
 
 #Nyt datasæt med falsters hæmoglobinværdier:
-#Laver et nyt datasæt og tilføjer efter hæmoglobinværdier 
+#Laver et nyt datasæt og tilføjer efter hæmoglobinværdier
 Haemoglobin_Vaedier_f_a <- adapt_ano_redcap_spg_afs_f %>%
   filter(Spoergsmaal == "Hæmoglobin A1c gruppe; Hb(B) (mmol/L)") %>%
   mutate(Tidspunkt = "Efter")
@@ -105,7 +96,7 @@ Haemoglobin_Vaedier_f_a <- bind_rows(
 )
 View(Haemoglobin_Vaedier_f_a)
 
-#Saml målt hæmoglobin data i én kulonne 
+#Saml målt hæmoglobin data i én kulonne
 Haemoglobin_Vaedier_f_a <- Haemoglobin_Vaedier_f_a %>%
   mutate(Haemoglobinvaerdier = coalesce(
          as.character(SvarKode),
@@ -127,7 +118,7 @@ Haemoglobin_Vaedier_f_a <- Haemoglobin_Vaedier_f_a %>%
 View(Haemoglobin_Vaedier_f_a)
 
 
-#sletter unødvedige kulonner 
+#sletter unødvedige kulonner
 Haemoglobin_Vaedier_f_a <- Haemoglobin_Vaedier_f_a %>%
   select(-TidFraInkl, -Spoergeskema,-Spoergsmaal,-SvarKode,-SvarTekst,-MaalingTidFraInkl, -NPUKode,-Analysenavn,-Analysekode,-ResultatForholdstegn,-InterntResultatTekst,-InterntResultatNumerisk,-ResultatTekst,-ResultatEnhed)
 View(Haemoglobin_Vaedier_f_a)
@@ -191,12 +182,11 @@ View(HaemoglobinVaerdier_samlet_f_a)
 getwd()
 saveRDS(HaemoglobinVaerdier_samlet_f_a, file = "../GeneratedData/HaemoglobinVaerdier_samlet_f_a.rds")
 
-
 ####################
 ###Data beregning###
 ####################
 
-#Primær 
+#Primær
 #Opdel intervention VS kontrol
 #Opdel i før og efter langtidsblodsukker (baseline vs endpoint)
 ##Udelukker dem som ikke fra både intervention og kontrol som ikke har fulført forsøget (kode 2)
@@ -204,7 +194,7 @@ saveRDS(HaemoglobinVaerdier_samlet_f_a, file = "../GeneratedData/HaemoglobinVaer
 
 
 
-#Sekundær 
+#Sekundær
 #TIR (Sammenligning af kontrol og intervantionsgruppe)
 
 
