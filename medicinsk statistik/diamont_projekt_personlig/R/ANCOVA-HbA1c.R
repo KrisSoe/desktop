@@ -41,7 +41,7 @@ model1 <- lm(HbA1cFollowUp ~ HbA1cBaseline + RandomiseringGruppeTekst + Koen,
 # Model 2: Model 1 + interaktion mellem baseline HbA1c og gruppe
 model2 <- lm(HbA1cFollowUp ~ HbA1cBaseline * RandomiseringGruppeTekst + Koen,
              data = ancova_data)
-
+?lm
 
 ######################################
 ##F-test: hvilken model skal bruges?##
@@ -78,6 +78,8 @@ drop1(final_model, test = "F")
 # Justerede gennemsnit pr. gruppe og forskel (Intervention - Kontrol).
 # Negativ forskel = lavere HbA1c ved intervention.
 # Ved model 2 er forskellen beregnet ved gennemsnitlig baseline HbA1c.
+?emm
+?emmeans
 emm <- emmeans(final_model, ~ RandomiseringGruppeTekst)
 emm
 summary(contrast(emm, method = "revpairwise"), infer = TRUE)
@@ -87,6 +89,7 @@ if (interaktion) {
   emtrends(final_model, ~ RandomiseringGruppeTekst, var = "HbA1cBaseline")
 }
 
+View(final_model)
 
 ################
 ##Modelkontrol##

@@ -4,8 +4,8 @@
 library(haven)
 library(dplyr)
 library(tableone)
+library(tidyr)
 library(htmlTable)
-library(gridExtra)
 
 #############
 ##Load Data##
