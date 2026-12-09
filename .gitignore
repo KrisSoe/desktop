@@ -49,3 +49,5 @@ po/*~
 # RStudio Connect folder
 rsconnect/
 .Rproj.user
+*.sas7bdat
+/medicinsk statistik/diamont_projekt_personlig/GeneratedData

@@ -4,7 +4,6 @@
 library(haven)
 library(dplyr)
 library(tableone)
-library(tidyr)
 library(htmlTable)
 library(gridExtra)
 
@@ -12,84 +11,64 @@ library(gridExtra)
 ##Load Data##
 #############
 
-#Spørgeskema fra Falster (Efter langtidsblodsukker)
-#spg_afs_f <- read_sas("Z:/diamont_completed/adapt_ano_redcap_spg_afs_f.sas7bdat")
-#View(spg_afs_f)
-
-#Spørgeskema fra Falster (Før langtidsblodsukker)
-spg_ink_f <- read_sas("Z:/diamont_completed/adapt_ano_redcap_spg_ink_f.sas7bdat")
-#View(spg_ink_f)
-
-#Sprøgeskema fra Aalborg
-#spg_afs <- read_sas("Z:/diamont_completed/adapt_ano_redcap_spg_afs.sas7bdat")
-#View(spg_afs)
-
-spg_ink <- read_sas("Z:/diamont_completed/adapt_ano_redcap_spg_ink.sas7bdat")
-#View(spg_ink)
-
-
-#Stamdata Aalborg: Alder, gruppe, køn mm
-stamdata <- read_sas("Z:/diamont_completed/adapt_ano_redcap_stamdata.sas7bdat")
-#View(stamdata)
-
-#stamdata2 <- read_sas("Z:/diamont_completed/adapt_ano_redcap_stamdata2.sas7bdat")
-#View(stamdata2)
-
-#Stamdata Falster: Alder, gruppe, køn mm
-stamdata_f <- read_sas("Z:/diamont_completed/adapt_ano_redcap_stamdata_f.sas7bdat")
-#View(stamdata_f)
-
-#stamdata_f2 <- read_sas("Z:/diamont_completed/adapt_ano_redcap_stamdata_f2.sas7bdat")
-#View(stamdata_f2)
-
-#Det generede datasæt fra datacleaning
-Hb1ac_Vaerdier_samlet <- readRDS("GeneratedData/Hb1ac_Vaerdier_samlet.rds")
+spg_ink_f <- read_sas("./RawDataSecret/adapt_ano_redcap_spg_ink_f.sas7bdat") #Spørgeskema fra Falster (Før langtidsblodsukker)
+spg_ink <- read_sas("./RawDataSecret/adapt_ano_redcap_spg_ink.sas7bdat")
+stamdata <- read_sas("./RawDataSecret/adapt_ano_redcap_stamdata.sas7bdat") #Stamdata Aalborg: Alder, gruppe, køn mm
+stamdata_f <- read_sas("./RawDataSecret/adapt_ano_redcap_stamdata_f.sas7bdat") #Stamdata Falster: Alder, gruppe, køn mm
+HbA1c_final <- readRDS("GeneratedData/HbA1c_final.rds") #Det generede datasæt fra datacleaning
 
 #Samler stamdata
 ###Indsætter ift deres patientnummer, om de er i hhv. interventionsgruppen eller kontrolgruppen, samt alder, køn og om de er afsluttet før tid eller nej
 #Tilføj by til stamdata fra Aalborg og til Falster:
-Stamdata_aalborg <- stamdata %>%
-  mutate(By = "Aalborg")
-#View(Stamdata_aalborg)
-
-Stamdata_falster <- stamdata_f %>%
-  mutate(By = "Falster")
-#View(Stamdata_falster)
 
 #Samler de to data:
-Stamdata_f_a <- bind_rows(
-  Stamdata_aalborg,
-  Stamdata_falster
+stamdata_f_a <- bind_rows( #afsluttet før tid er i denne her del af sættet
+  stamdata, #aalborg
+  stamdata_f #falster
 )
-#View(Stamdata_f_a)
+names(stamdata_f_a)
 
-#Samler spgskema data
-###Indsætter ift deres patientnummer, om de er i hhv. interventionsgruppen eller kontrolgruppen, samt alder, køn og om de er afsluttet før tid eller nej
-#Tilføj by til stamdata fra Aalborg og til Falster:
-
-spg_ink_aalborg <- spg_ink %>%
-  mutate(By = "Aalborg")
-View(spg_ink_aalborg)
-
-spg_ink_falster <- spg_ink_f %>%
-  mutate(By = "Falster")
-View(spg_ink_falster)
 
 #Samler de to data:
 spg_f_a <- bind_rows(
-  spg_ink_aalborg,
-  spg_ink_falster
+  spg_ink,
+  spg_ink_f
 )
+names(spg_f_a)
 
-View(spg_f_a)
+#View(stamdata_f_a)
+#View(spg_f_a)
 
+names(HbA1c_final)
+
+#############
+##Concort flow chart (analyse dropouts and NA data)##
+#############
+# 1) Total number of NAs in the whole dataset
+sum(is.na(HbA1c_final))
+colSums(is.na(HbA1c_final))
+
+
+
+count(stamdata_f_a) #Assessed for eligibility (n=331)
+# Antal per afslutningsmåde
+# Fordelt på intervention/kontrol
+table(stamdata_f_a$AfslutningMaadeTekst,
+      stamdata_f_a$RandomiseringGruppeTekst,
+      useNA = "ifany")
+
+
+
+#############
+##Table 1
+#############
 #Filtrerer de værdier fra spørgeskemaerne som vi gerne vil have med i table1
 spg_udvalgt_f_a <- spg_f_a %>%
   filter(
     Spoergsmaal %in% c(
       "BMI",
       "Antal år med diabetes",
-      "Hvor meget insulin tager du i døgnet? (basal + bolus + mix)",
+      "Hb1AcBaseline",
       "Har du haft svære hypoglykæmier de seneste 12 måneder?",
       "Komorbiditeter (choice=Hypertension)",
       "Komorbiditeter (choice=Kardiovaskulær sygdom)",
@@ -98,11 +77,22 @@ spg_udvalgt_f_a <- spg_f_a %>%
       "Rygning",
       "Hvor mange genstande alkohol drikker du om ugen?",
       "Hvor mange timer motionerer du om ugen? (Inkluderer også f.eks. gåture, cykling til og fra arbejde)",
-      "Har du oplevet at have lavt blodsukker (hypoglykæmi)?"
+      "Har du oplevet at have lavt blodsukker (hypoglykæmi)?",
+      "Antidiabetisk medicin (choice=Basal insulin)",
+      "Antidiabetisk medicin (choice=Bolus insulin)",
+      "Antidiabetisk medicin (choice=Mix insulin)",
+      "Antidiabetisk medicin (choice=Metformin)",
+      "Antidiabetisk medicin (choice=Sulfonylurea)",
+      "Antidiabetisk medicin (choice=DPP-4)",
+      "Antidiabetisk medicin (choice=GLP-1)",
+      "Antidiabetisk medicin (choice=SGLT2)",
+      "Antidiabetisk medicin (choice=Anden medicin)",
+      "Hvilken type basal insulin?",
+      "Hvor meget insulin tager du i døgnet? (basal + bolus + mix)"
     )
   )
 
-View(spg_udvalgt_f_a)
+#View(spg_udvalgt_f_a)
 
 #Omsætter datasættet så pt.id kun fremstår 1 gang
 spg_wide_f_a <- spg_udvalgt_f_a %>%
@@ -112,7 +102,7 @@ spg_wide_f_a <- spg_udvalgt_f_a %>%
     values_from = SvarKode
   )
 
-View(spg_wide_f_a)
+#View(spg_wide_f_a)
 
 #Faktoriserer alle kategoriske værdier
 spg_wide_f_a_chr <- spg_wide_f_a %>%
@@ -125,34 +115,34 @@ spg_wide_f_a_chr <- spg_wide_f_a %>%
       ),
     `Komorbiditeter (choice=Hypertension)` = factor(
       `Komorbiditeter (choice=Hypertension)`,
-    levels = c(0, 1),
-    labels = c("Nej", "Ja")
-  ),
-  `Komorbiditeter (choice=Kardiovaskulær sygdom)` = factor(
-    `Komorbiditeter (choice=Kardiovaskulær sygdom)`,
-    levels = c(0, 1),
-    labels = c("Nej", "Ja")
-  ),
-  `Komorbiditeter (choice=Overvægt)` = factor(
-    `Komorbiditeter (choice=Overvægt)`,
-    levels = c(0, 1),
-    labels = c("Nej", "Ja")
-  ),
-  `Komorbiditeter (choice=Hyperlipidæmi)` = factor(
-    `Komorbiditeter (choice=Hyperlipidæmi)`,
-    levels = c(0, 1),
-    labels = c("Nej", "Ja")
-  ),
+      levels = c(0, 1),
+      labels = c("Nej", "Ja")
+    ),
+    `Komorbiditeter (choice=Kardiovaskulær sygdom)` = factor(
+      `Komorbiditeter (choice=Kardiovaskulær sygdom)`,
+      levels = c(0, 1),
+      labels = c("Nej", "Ja")
+    ),
+    `Komorbiditeter (choice=Overvægt)` = factor(
+      `Komorbiditeter (choice=Overvægt)`,
+      levels = c(0, 1),
+      labels = c("Nej", "Ja")
+    ),
+    `Komorbiditeter (choice=Hyperlipidæmi)` = factor(
+      `Komorbiditeter (choice=Hyperlipidæmi)`,
+      levels = c(0, 1),
+      labels = c("Nej", "Ja")
+    ),
     Rygning = factor(
       Rygning,
       levels = c(1, 2, 3),
       labels = c("Ja", "Tidligere", "Nej")
     ),
-  `Hvor mange genstande alkohol drikker du om ugen?` = factor(
-    `Hvor mange genstande alkohol drikker du om ugen?`,
-    levels = c(1, 2, 3, 4, 5),
-    labels = c("0-5", "6-10", "11-15", "16-20", ">20")
-  ),
+    `Hvor mange genstande alkohol drikker du om ugen?` = factor(
+      `Hvor mange genstande alkohol drikker du om ugen?`,
+      levels = c(1, 2, 3, 4, 5),
+      labels = c("0-5", "6-10", "11-15", "16-20", ">20")
+    ),
     `Hvor mange timer motionerer du om ugen? (Inkluderer også f.eks. gåture, cykling til og fra arbejde)` = factor(
       `Hvor mange timer motionerer du om ugen? (Inkluderer også f.eks. gåture, cykling til og fra arbejde)`,
       levels = c(1, 2, 3, 4, 5),
@@ -163,22 +153,72 @@ spg_wide_f_a_chr <- spg_wide_f_a %>%
       levels = c(1, 2),
       labels = c("Ja", "Nej")
     ),
+    `Antidiabetisk medicin (choice=Basal insulin)` = factor(
+    `Antidiabetisk medicin (choice=Basal insulin)`,
+    levels = c(1, 0),
+    labels = c("Ja", "Nej")
+    ),
+    `Antidiabetisk medicin (choice=Bolus insulin)` = factor(
+      `Antidiabetisk medicin (choice=Bolus insulin)`,
+      levels = c(1, 0),
+      labels = c("Ja", "Nej")
+    ),
+    `Antidiabetisk medicin (choice=Mix insulin)` = factor(
+      `Antidiabetisk medicin (choice=Mix insulin)`,
+      levels = c(1, 0),
+      labels = c("Ja", "Nej")
+    ),
+    `Antidiabetisk medicin (choice=Metformin)` = factor(
+      `Antidiabetisk medicin (choice=Metformin)`,
+      levels = c(1, 0),
+      labels = c("Ja", "Nej")
+    ),
+    `Antidiabetisk medicin (choice=Sulfonylurea)` = factor(
+      `Antidiabetisk medicin (choice=Sulfonylurea)`,
+      levels = c(1, 0),
+      labels = c("Ja", "Nej")
+    ),
+    `Antidiabetisk medicin (choice=DPP-4)` = factor(
+      `Antidiabetisk medicin (choice=DPP-4)`,
+      levels = c(1, 0),
+      labels = c("Ja", "Nej")
+    ),
+    `Antidiabetisk medicin (choice=GLP-1)` = factor(
+      `Antidiabetisk medicin (choice=GLP-1)`,
+      levels = c(1, 0),
+      labels = c("Ja", "Nej")
+    ),
+    `Antidiabetisk medicin (choice=SGLT2)` = factor(
+      `Antidiabetisk medicin (choice=SGLT2)`,
+      levels = c(1, 0),
+      labels = c("Ja", "Nej")
+    ),
+    `Antidiabetisk medicin (choice=Anden medicin)` = factor(
+      `Antidiabetisk medicin (choice=Anden medicin)`,
+      levels = c(1, 0),
+      labels = c("Ja", "Nej")
+    ),
+    `Hvilken type basal insulin?` = factor(
+      `Hvilken type basal insulin?`,
+      levels = c(1, 2, 3, 4, 5, 6),
+      labels = c("Human insulin", "Insulin detemir", "Insulin glargine U100", " Insulin glargine U300", "Insulin degludec", "Anden type")
+    )
   )
 
 View(spg_wide_f_a_chr)
 
 #Merger spg skemaeer og stamdata til table1 data
-table1_data <- Stamdata_f_a %>%
+table1_data <- stamdata_f_a %>%
+  left_join(
+    HbA1c_final %>% select(-AlderInklusionInterval, -Koen, -RandomiseringGruppeKode, -RandomiseringGruppeTekst, -AfslutningMaadeKode, -AfslutningMaadeTekst),
+    by = "id_Patient"
+  ) %>%
   left_join(
     spg_wide_f_a_chr,
     by = "id_Patient"
   )
-
 View(table1_data)
-
-#Gemmer data
-getwd()
-saveRDS(table1_data, file = "GeneratedData/table1_data.rds") #Har bare gemt data igen med denne linje efter datacleaning også, og så overwriter den
+names(table1_data)
 
 ###################
 ###Data cleaning###
@@ -188,32 +228,74 @@ saveRDS(table1_data, file = "GeneratedData/table1_data.rds") #Har bare gemt data
 
 table1_data <- table1_data %>%
   rename(
-    `Svær hypoglykæmi, seneste 12 mdr.` = `Har du haft svære hypoglykæmier de seneste 12 måneder?`,
-    `Insulindosis (IE/døgn)` = `Hvor meget insulin tager du i døgnet? (basal + bolus + mix)`,
+    Age = AlderInklusionInterval,
+    Sex = Koen,
+    GroupCode = RandomiseringGruppeKode,
+    GroupText = RandomiseringGruppeTekst,
+    FollowUpCode = AfslutningMaadeKode,
+    FollowUpText = AfslutningMaadeTekst,
+    City = By,
+    HbA1cUnit = ResultatEnhed_faelles,
+    `Years with diabetes` = `Antal år med diabetes`,
+    `Severe hypoglycaemia, last 12 mths` = `Har du haft svære hypoglykæmier de seneste 12 måneder?`,
+    `Insulin dosage (IU/day)` = `Hvor meget insulin tager du i døgnet? (basal + bolus + mix)`,
     Hypertension = `Komorbiditeter (choice=Hypertension)`,
-    Overvægt = `Komorbiditeter (choice=Overvægt)`,
-    `Kardiovaskulær sygdom` = `Komorbiditeter (choice=Kardiovaskulær sygdom)`,
-    Hyperlipidæmi = `Komorbiditeter (choice=Hyperlipidæmi)`,
-    `Alkoholforbrug (genstande/uge)` = `Hvor mange genstande alkohol drikker du om ugen?`,
-    `Motion (timer/uge)` = `Hvor mange timer motionerer du om ugen? (Inkluderer også f.eks. gåture, cykling til og fra arbejde)`,
-    Hypoglykæmi = `Har du oplevet at have lavt blodsukker (hypoglykæmi)?`
+    Obesity = `Komorbiditeter (choice=Overvægt)`,
+    `Cardiovascular disease ` = `Komorbiditeter (choice=Kardiovaskulær sygdom)`,
+    Hyperlipidemia= `Komorbiditeter (choice=Hyperlipidæmi)`,
+    Smoking = Rygning,
+    `Alcohol usage (bev/week)` = `Hvor mange genstande alkohol drikker du om ugen?`,
+    `Excercise (hr/week)` = `Hvor mange timer motionerer du om ugen? (Inkluderer også f.eks. gåture, cykling til og fra arbejde)`,
+    Hypoglycaemia = `Har du oplevet at have lavt blodsukker (hypoglykæmi)?`,
+    `Basal insulin` = `Antidiabetisk medicin (choice=Basal insulin)`,
+    `Bolus insulin` = `Antidiabetisk medicin (choice=Bolus insulin)`,
+    `Mix insulin` = `Antidiabetisk medicin (choice=Mix insulin)`,
+    Metformin = `Antidiabetisk medicin (choice=Metformin)`,
+    Sulfonylurea = `Antidiabetisk medicin (choice=Sulfonylurea)`,
+    `DPP-4`  = `Antidiabetisk medicin (choice=DPP-4)`,
+    `GLP-1` = `Antidiabetisk medicin (choice=GLP-1)`,
+    `SGLT2` = `Antidiabetisk medicin (choice=SGLT2)`,
+    `Other medication` = `Antidiabetisk medicin (choice=Anden medicin)`,
+    `Basal insulin type`= `Hvilken type basal insulin?`
   )
 
 View(table1_data)
+names(table1_data)
+
+ancova_complete <- ancova_data %>%
+  filter(
+    AfslutningMaadeTekst == "Fuldført som planlagt",
+    !is.na(HbA1cBaseline),
+    !is.na(HbA1cFollowUp),
+    !is.na(RandomiseringGruppeTekst),
+    !is.na(Koen)
+  ) %>%
+  mutate(
+    RandomiseringGruppeTekst = factor(RandomiseringGruppeTekst),
+    Koen = factor(Koen)
+  ) %>%
+  droplevels()
+
+#Gemmer data
+getwd()
+saveRDS(table1_data, file = "GeneratedData/table1_data.rds") #Har bare gemt data igen med denne linje efter datacleaning også, og så overwriter den
+table1_data <- readRDS("GeneratedData/table1_data.rds")
 
 #Kigger bare lige på de kolonner der er NA, ved ikke om eller hvordan vi skal bruge det
 sum(is.na(table1_data)) #Samlet antal NA
-#[1] 8
+#[1] 20
 colSums(is.na(table1_data)) #Viser hvilke kolonner NA opstår og hvor hyppigt
 which(is.na(table1_data$BMI)) #Viser hvilken række i kolonnen der er NA
 #[1] 25 (ovenstående)
-which(is.na(table1_data$`Antal år med diabetes`))
-which(is.na(table1_data$`Svær hypoglykæmi, seneste 12 mdr.`))
-which(is.na(table1_data$`Insulindosis (IE/døgn)`))
-which(is.na(table1_data$Rygning))
-which(is.na(table1_data$`Alkoholforbrug (genstande/uge)`))
-which(is.na(table1_data$`Motion (timer/uge)`))
-which(is.na(table1_data$Hypoglykæmi))
+which(is.na(table1_data$`HbA1cFollowUp`))
+which(is.na(table1_data$`Years with diabetes`))
+#[1]  34  39  66 120 136 148 170 208 252 275 309 (ovenstående)
+which(is.na(table1_data$`Severe hypoglycaemia, last 12 mths`))
+which(is.na(table1_data$`Insulin dosage (IU/day)`))
+which(is.na(table1_data$Smoking))
+which(is.na(table1_data$`Alcohol usage (bev/week)`))
+which(is.na(table1_data$`Excercise (hr/week)`))
+which(is.na(table1_data$Hypoglycaemia))
 #[1] 252 (alle ovenstående)
 
 ###############
@@ -224,36 +306,54 @@ which(is.na(table1_data$Hypoglykæmi))
 
 #Definerer variabler
 vars <- c(
-  "AlderInklusionInterval",
-  "Koen",
+  "City",
+  "Age",
+  "Sex",
   "BMI",
-  "Antal år med diabetes",
-  "Rygning",
-  "Svær hypoglykæmi, seneste 12 mdr.",
-  "Insulindosis (IE/døgn)",
+  "Years with diabetes",
+  "Severe hypoglycaemia, last 12 mths",
+  "Insulin dosage (IU/day)",
+  "Basal insulin",
+  "Basal insulin type",
+  "Bolus insulin",
+  "Mix insulin",
+  "Metformin",
+  "Sulfonylurea",
+  "DPP-4",
+  "GLP-1",
+  "SGLT2",
+  "Other medication",
   "Hypertension",
-  "Overvægt",
-  "Kardiovaskulær sygdom",
-  "Hyperlipidæmi",
-  "Alkoholforbrug (genstande/uge)",
-  "Motion (timer/uge)",
-  "Hypoglykæmi"
+  "Obesity",
+  "Cardiovascular disease ",
+  "Hyperlipidemia",
+  "HbA1cBaseline",
+  "HbA1cFollowUp"
 )
 
 #Definerer faktoriserede variabler
 factorVars <- c(
-  "Koen",
-  "Rygning",
+  "City",
+  "Sex",
+  "Basal insulin",
+  "Basal insulin type",
+  "Bolus insulin",
+  "Mix insulin",
+  "Metformin",
+  "Sulfonylurea",
+  "DPP-4",
+  "GLP-1",
+  "SGLT2",
+  "Other medication",
   "Hypertension",
-  "Overvægt",
-  "Kardiovaskulær sygdom",
-  "Hyperlipidæmi",
-  "Hypoglykæmi"
+  "Obesity",
+  "Cardiovascular disease ",
+  "Hyperlipidemia"
 )
 
 (table1_final <- CreateTableOne(
   vars = vars,
-  strata = "RandomiseringGruppeTekst",
+  strata = "GroupText",
   factorVars = factorVars,
   data = table1_data,
   addOverall = TRUE
@@ -263,11 +363,11 @@ factorVars <- c(
 tab1 <- print(
   table1_final,
   showAllLevels = TRUE,
-  printToggle = FALSE
+  printToggle = TRUE
 )
 
 htmlTable(
-  tab1_html,
+  tab1,
   caption = "Baseline characteristics"
 )
 
@@ -278,52 +378,3 @@ htmlTable(tab1)
 #Gemmer tabellen som en csv fil
 write.csv(tab1,
           file = "./Tables/table1.csv")
-
-###Bruger ikke nedenstående, men ville bare ikke lige slette det endnu###
-
-#Main function, create a table 1 or summary table
-CreateTableOne(data = Hb1ac_Vaerdier_samlet) #rå data
-
-#                                                 Overall
-#n                                                       652
-#id_Patient (mean (SD))                            323217.52 (145227.46)
-#TidFraInkl (mean (SD))                           3979181.38 (4041220.36)
-#Hb1acResultat (mean (SD))                             60.24 (13.77)
-#By = Aalborg (%)                                        594 ( 91.1)
-#Tidspunkt = Før (%)                                     331 ( 50.8)
-#ResultatEnhed_faelles = mmol/mol (%)                    652 (100.0)
-#AlderInklusionInterval (%)
-#20-29 år                                                  2 (  0.3)
-#30-39 år                                                 18 (  2.8)
-#40-49 år                                                 69 ( 10.6)
-#50-59 år                                                175 ( 26.8)
-#60-69 år                                                237 ( 36.3)
-#70-79 år                                                135 ( 20.7)
-#80-89 år                                                 16 (  2.5)
-#Koen = Mand (%)                                         442 ( 67.8)
-#RandomiseringGruppeKode (mean (SD))                    1.50 (0.50)
-#RandomiseringGruppeTekst = Kontrol (%)                  323 ( 49.5)
-#AfslutningMaadeKode (mean (SD))                        1.02 (0.15)
-#AfslutningMaadeTekst = Fuldført som planlagt (%)        638 ( 97.9)
-
-Table1data <- Hb1ac_Vaerdier_samlet %>%
-  distinct(id_Patient, .keep_all = TRUE)
-
-View(Table1data)
-
-table1 <- CreateTableOne(
-  vars = c(
-    "AlderInklusionInterval",
-    "Koen",
-    "AfslutningMaadeTekst",
-    "By"
-  ),
-  strata = "RandomiseringGruppeTekst",
-  data = Table1data,
-  addOverall = TRUE
-)
-
-print(table1, showAllLevels = TRUE)
-
-unique(Hblac_Værdier_samlet$Spoergsmaal)
-
