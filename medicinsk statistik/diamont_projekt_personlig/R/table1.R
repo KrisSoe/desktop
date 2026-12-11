@@ -262,7 +262,7 @@ table1_data <- table1_data %>%
 View(table1_data)
 names(table1_data)
 
-ancova_complete <- ancova_data %>%
+#ancova_complete <- ancova_data %>%
   filter(
     AfslutningMaadeTekst == "Fuldført som planlagt",
     !is.na(HbA1cBaseline),
