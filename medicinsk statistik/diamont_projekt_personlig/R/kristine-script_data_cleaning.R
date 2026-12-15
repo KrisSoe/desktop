@@ -23,7 +23,7 @@ labka_a <- read_sas("./RawDataSecret/adapt_ano_labka_a.sas7bdat")
 
 #Spørgeskema fra Falster (Efter langtidsblodsukker)
 spg_afs_f <- read_sas("./RawDataSecret/adapt_ano_redcap_spg_afs_f.sas7bdat")
-#View(spg_afs_f)
+View(spg_afs_f)
 
 #Spørgeskema fra Falster (Før langtidsblodsukker)
 spg_ink_f <- read_sas("./RawDataSecret/adapt_ano_redcap_spg_ink_f.sas7bdat")
