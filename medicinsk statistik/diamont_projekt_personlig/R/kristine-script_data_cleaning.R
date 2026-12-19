@@ -229,6 +229,11 @@ HbA1c_final <- Hb1ac_Vaerdier_samlet %>%
     HbA1cBaseline = `Før`
   )
 
+#Opretter hba1c_diff ved at subtrahere baseline fra follow-up
+HbA1c_final <- HbA1c_final |>
+  mutate(
+         HbA1c_diff = HbA1cFollowUp - HbA1cBaseline)
+
 View(HbA1c_final)
 
 #Gemmer datasættet
@@ -236,7 +241,7 @@ getwd()
 saveRDS(HbA1c_final, file = "GeneratedData/HbA1c_final.rds")
 
 #Laver en fil der kan overføres til excel for at lette overblik
-install.packages("writexl")
+#install.packages("writexl")
 library(writexl)
 
 HbA1c_final <- readRDS("GeneratedData/HbA1c_final.rds")
